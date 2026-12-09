@@ -1,0 +1,16 @@
+{
+  "name": "cch-wa-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WhatsApp 2-Way Bot Bridge via Baileys for PT Pos Indonesia CCH v2.0 Enterprise",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}
+

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveHub - CCH Dashboard</title>
+    
+    <!-- Tailwind CSS (Biar styling gampang ala React nanti) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Konfigurasi Tailwind & Font -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom scrollbar biar estetik kayak di Mac */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 h-screen flex overflow-hidden text-slate-800">
+
+    <!-- SIDEBAR COMPONENT (Dark Theme) -->
+    <aside class="w-64 bg-[#0f172a] text-slate-300 flex flex-col hidden md:flex transition-all duration-300">
+        <!-- Logo Area -->
+        <div class="h-16 flex items-center px-6 border-b border-slate-800">
+            <div class="flex items-center gap-2 text-white font-bold text-xl tracking-wide">
+                <div class="w-8 h-8 rounded bg-blue-600 flex items-center justify-center">
+                    <i class="fa-solid fa-headset text-sm"></i>
+                </div>
+                ResolveHub
+            </div>
+        </div>
+
+        <!-- Navigation Links (Simulasi React NavLink) -->
+        <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+            <p class="px-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Menu Utama</p>
+            
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 bg-blue-600/10 text-blue-400 rounded-lg font-medium transition-colors">
+                <i class="fa-solid fa-border-all w-5"></i> Dashboard
+            </a>
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800/50 hover:text-white rounded-lg font-medium transition-colors">
+                <i class="fa-solid fa-inbox w-5"></i> All Complaints
+            </a>
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800/50 hover:text-white rounded-lg font-medium transition-colors">
+                <i class="fa-solid fa-chart-line w-5"></i> Analytics
+            </a>
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800/50 hover:text-white rounded-lg font-medium transition-colors">
+                <i class="fa-solid fa-file-invoice w-5"></i> Reports
+            </a>
+            
+            <p class="px-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 mt-6">System</p>
+            
+            <a href="#" class="flex items-center gap-3 px-3 py-2.5 hover:bg-slate-800/50 hover:text-white rounded-lg font-medium transition-colors">
+                <i class="fa-solid fa-gear w-5"></i> Settings
+            </a>
+        </nav>
+
+        <!-- User Profile (Bottom) -->
+        <div class="p-4 border-t border-slate-800">
+            <div class="flex items-center gap-3">
+                <img src="https://placehold.co/100x100/1e293b/ffffff?text=SJ" alt="User" class="w-10 h-10 rounded-full border border-slate-700">
+                <div>
+                    <p class="text-sm font-medium text-white">Sarah Jensen</p>
+                    <p class="text-xs text-slate-400">CS Manager</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <!-- HEADER COMPONENT -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-10">
+            <!-- Mobile Menu Toggle (Visible only on small screens) -->
+            <button class="md:hidden text-slate-500 hover:text-slate-800">
+                <i class="fa-solid fa-bars text-xl"></i>
+            </button>
+
+            <!-- Search Bar -->
+            <div class="hidden md:flex items-center bg-slate-100 rounded-lg px-3 py-2 w-96 border border-transparent focus-within:border-blue-500 focus-within:bg-white transition-all">
+                <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+                <input type="text" placeholder="Search ticket ID, customer, or issues..." class="bg-transparent border-none outline-none ml-2 w-full text-sm text-slate-700 placeholder-slate-400">
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-4">
+                <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-500 transition-colors relative">
+                    <i class="fa-regular fa-bell"></i>
+                    <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+                </button>
+                <button class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-500 transition-colors">
+                    <i class="fa-solid fa-language"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD BODY -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            
+            <!-- Welcome Section -->
+            <div>
+                <h1 class="text-2xl font-bold text-slate-800">Welcome Back, Sarah! 👋</h1>
+                <p class="text-sm text-slate-500 mt-1">Here is the latest overview of customer complaints today.</p>
+            </div>
+
+            <!-- STATS CARDS CONTAINER (Dynamic content goes here via JS) -->
+            <div id="stats-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Injected by JS -->
+            </div>
+
+            <!-- MAIN DATA SECTION (Table + Right Panel) -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                <!-- RECENT COMPLAINTS TABLE (2/3 width) -->
+                <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+                        <h2 class="text-lg font-semibold text-slate-800">Recent Complaints</h2>
+                        <div class="flex gap-2">
+                            <button class="px-3 py-1.5 text-sm border border-slate-200 rounded-md hover:bg-slate-50 text-slate-600 font-medium flex items-center gap-2">
+                                <i class="fa-solid fa-filter"></i> Filter
+                            </button>
+                            <button class="px-3 py-1.5 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700 font-medium shadow-sm flex items-center gap-2">
+                                <i class="fa-solid fa-plus"></i> New Ticket
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="p-4 font-medium">Ticket ID</th>
+                                    <th class="p-4 font-medium">Customer</th>
+                                    <th class="p-4 font-medium">Issue Type</th>
+                                    <th class="p-4 font-medium">Status</th>
+                                    <th class="p-4 font-medium">Priority</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body" class="text-sm divide-y divide-slate-100">
+                                <!-- Injected by JS (Simulating React Map) -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination Mock -->
+                    <div class="p-4 border-t border-slate-100 flex items-center justify-between text-sm text-slate-500">
+                        <span>Showing 1 to 5 of 45 entries</span>
+                        <div class="flex gap-1">
+                            <button class="w-8 h-8 rounded border border-slate-200 flex items-center justify-center hover:bg-slate-50 disabled:opacity-50"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+                            <button class="w-8 h-8 rounded bg-blue-600 text-white flex items-center justify-center shadow-sm">1</button>
+                            <button class="w-8 h-8 rounded border border-slate-200 flex items-center justify-center hover:bg-slate-50">2</button>
+                            <button class="w-8 h-8 rounded border border-slate-200 flex items-center justify-center hover:bg-slate-50"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Activity / Mini Widget (1/3 width) -->
+                <div class="space-y-6">
+                    <!-- Escalations Card -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h2 class="text-lg font-semibold text-slate-800 mb-4">Requires Attention 🚨</h2>
+                        <div id="escalation-container" class="space-y-3">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Chart / Agent Status Mock -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+                        <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">CS Team Status</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-slate-700">Available Agents</span>
+                                    <span class="font-bold text-slate-800">12/15</span>
+                                </div>
+                                <div class="w-full bg-slate-100 rounded-full h-2">
+                                    <div class="bg-green-500 h-2 rounded-full" style="width: 80%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-sm mb-1">
+                                    <span class="text-slate-700">Avg Response Time</span>
+                                    <span class="font-bold text-slate-800">4m 20s</span>
+                                </div>
+                                <div class="w-full bg-slate-100 rounded-full h-2">
+                                    <div class="bg-yellow-500 h-2 rounded-full" style="width: 65%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /**
+         * ====================================================
+         * MOCK DATA (Simulasi JSON dari Golang Backend/Bolang)
+         * ====================================================
+         * Di React nanti, ini bakal jadi state, misal:
+         * const [complaints, setComplaints] = useState([]);
+         * useEffect(() => { fetchFromBolang().then(...) }, []);
+         */
+        
+        const dashboardStats = [
+            { id: 1, title: "Open Tickets", value: "45", icon: "fa-ticket", color: "text-blue-600", bg: "bg-blue-50" },
+            { id: 2, title: "In Progress", value: "28", icon: "fa-spinner", color: "text-amber-500", bg: "bg-amber-50" },
+            { id: 3, title: "Resolved", value: "123", icon: "fa-circle-check", color: "text-emerald-500", bg: "bg-emerald-50" },
+            { id: 4, title: "Avg. Resolution", value: "2.4h", icon: "fa-clock", color: "text-purple-600", bg: "bg-purple-50" }
+        ];
+
+        const recentComplaints = [
+            { id: "#CR45921", customer: "Lisa A.", email: "lisa.a@mail.com", type: "Refund Issue", status: "Open", priority: "High", time: "2h ago" },
+            { id: "#CR45918", customer: "John D.", email: "john_d99@mail.com", type: "Delivery Delay", status: "In Progress", priority: "Medium", time: "5h ago" },
+            { id: "#CR45915", customer: "Mark S.", email: "marks@mail.com", type: "Product Defect", status: "Resolved", priority: "Low", time: "1d ago" },
+            { id: "#CR45910", customer: "Sarah B.", email: "s.brown@mail.com", type: "Account Locked", status: "Open", priority: "High", time: "1d ago" },
+            { id: "#CR45905", customer: "Alex W.", email: "alex.w@mail.com", type: "Billing Error", status: "In Progress", priority: "Medium", time: "2d ago" }
+        ];
+
+        const escalations = [
+            { id: "#CR45800", customer: "VIP Client - TechCorp", issue: "Service Downtime", time: "15m ago" },
+            { id: "#CR45812", customer: "Angry User", issue: "Overcharged $500", time: "1h ago" }
+        ];
+
+        /**
+         * ====================================================
+         * COMPONENTS (Simulasi React Functional Components)
+         * ====================================================
+         * Function ini fungsinya mirip banget sama komponen React
+         * yang menerima props dan me-return JSX (di sini return HTML string).
+         */
+
+        // Komponen Status Badge (Pill)
+        const StatusBadge = (status) => {
+            let colorClass = "";
+            if (status === "Open") colorClass = "bg-blue-100 text-blue-700 border-blue-200";
+            if (status === "In Progress") colorClass = "bg-amber-100 text-amber-700 border-amber-200";
+            if (status === "Resolved") colorClass = "bg-emerald-100 text-emerald-700 border-emerald-200";
+            
+            return `<span class="px-2.5 py-1 text-xs font-semibold rounded-full border ${colorClass} flex items-center gap-1.5 w-max">
+                        <span class="w-1.5 h-1.5 rounded-full ${colorClass.replace('bg-', 'bg-').replace('text-', 'bg-').split(' ')[1]}"></span>
+                        ${status}
+                    </span>`;
+        };
+
+        // Komponen Priority Badge (Pill)
+        const PriorityBadge = (priority) => {
+            let colorClass = "";
+            if (priority === "High") colorClass = "text-red-600 bg-red-50";
+            if (priority === "Medium") colorClass = "text-orange-600 bg-orange-50";
+            if (priority === "Low") colorClass = "text-slate-600 bg-slate-100";
+            
+            return `<span class="px-2 py-1 text-xs font-semibold rounded ${colorClass}">${priority}</span>`;
+        };
+
+        // Komponen baris tabel (Row)
+        const TableRow = (data) => {
+            return `
+                <tr class="hover:bg-slate-50 transition-colors group cursor-pointer">
+                    <td class="p-4 text-blue-600 font-medium">${data.id}</td>
+                    <td class="p-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs">
+                                ${data.customer.charAt(0)}
+                            </div>
+                            <div>
+                                <p class="font-medium text-slate-800">${data.customer}</p>
+                                <p class="text-xs text-slate-500">${data.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4 text-slate-600">${data.type}</td>
+                    <td class="p-4">${StatusBadge(data.status)}</td>
+                    <td class="p-4 flex items-center justify-between">
+                        ${PriorityBadge(data.priority)}
+                        <button class="text-slate-300 hover:text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        };
+
+        // Komponen Card Statistik
+        const StatCard = (stat) => {
+            return `
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-start justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <p class="text-sm font-medium text-slate-500 mb-1">${stat.title}</p>
+                        <h3 class="text-2xl font-bold text-slate-800">${stat.value}</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center ${stat.bg} ${stat.color}">
+                        <i class="fa-solid ${stat.icon} text-lg"></i>
+                    </div>
+                </div>
+            `;
+        };
+
+        /**
+         * ====================================================
+         * RENDER LOGIC (Simulasi React DOM Render)
+         * ====================================================
+         */
+        const renderApp = () => {
+            // Render Stats
+            const statsHtml = dashboardStats.map(stat => StatCard(stat)).join('');
+            document.getElementById('stats-container').innerHTML = statsHtml;
+
+            // Render Table
+            const tableHtml = recentComplaints.map(complaint => TableRow(complaint)).join('');
+            document.getElementById('table-body').innerHTML = tableHtml;
+
+            // Render Escalations
+            const escHtml = escalations.map(esc => `
+                <div class="p-3 rounded-lg border border-red-100 bg-red-50 flex gap-3 items-start">
+                    <div class="mt-0.5 text-red-500"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">${esc.id} - ${esc.customer}</p>
+                        <p class="text-xs text-slate-600 mt-0.5">${esc.issue}</p>
+                        <p class="text-[10px] text-slate-400 mt-1"><i class="fa-regular fa-clock"></i> ${esc.time}</p>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('escalation-container').innerHTML = escHtml;
+        };
+
+        // Initialize App when DOM is loaded (Mirip useEffect kosong di React)
+        document.addEventListener('DOMContentLoaded', renderApp);
+
+    </script>
+</body>
+</html>

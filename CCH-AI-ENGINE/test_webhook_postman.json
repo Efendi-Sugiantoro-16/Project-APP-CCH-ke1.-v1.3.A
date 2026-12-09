@@ -1,0 +1,125 @@
+{
+	"info": {
+		"_postman_id": "webhook-realtime-test-collection",
+		"name": "CCH AI Engine - Webhook Realtime System Tests",
+		"description": "Test collection for webhook-based realtime Telegram notifications (<1 second!)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Webhook Health Check",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "http://localhost:8000/api/webhooks/health",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8000",
+					"path": [
+						"api",
+						"webhooks",
+						"health"
+					]
+				},
+				"description": "Check if webhook system is healthy (secret configured, database available, etc.)"
+			},
+			"response": []
+		},
+		{
+			"name": "2. Valid Webhook - Status 102 (RESPON)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"ticket_id\": \"TEST40005CC20261202154445888\",\n  \"status_code\": \"102\",\n  \"chat_id\": \"YOUR_TELEGRAM_CHAT_ID_HERE\",\n  \"shipment_number\": \"POSTEST123456ID\",\n  \"customer_name\": \"Efendi Sugiantoro (Test)\",\n  \"officer_note\": \"[TEST] Sedang dilakukan penelusuran fisik di kantor asal\",\n  \"target_office\": \"60000\",\n  \"signature\": \"SIGNATURE_WILL_BE_CALCULATED\",\n  \"timestamp\": {{$timestamp}}\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/webhooks/status-update",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8000",
+					"path": [
+						"api",
+						"webhooks",
+						"status-update"
+					]
+				},
+				"description": "Test valid webhook with proper HMAC signature\n\nNOTE: Signature must be calculated using:\nHMAC-SHA256(webhook_secret, \"ticket_id:status_code:timestamp\")\n\nUse the Python script test_webhook_signature.py to generate valid signatures!"
+			},
+			"response": []
+		},
+		{
+			"name": "3. Invalid Signature (Should Fail 401)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"ticket_id\": \"TEST40005CC20261202154445888\",\n  \"status_code\": \"102\",\n  \"chat_id\": \"123456789\",\n  \"shipment_number\": \"POSTEST123456ID\",\n  \"customer_name\": \"Efendi Sugiantoro (Test)\",\n  \"officer_note\": \"[TEST] Invalid signature test\",\n  \"target_office\": \"60000\",\n  \"signature\": \"INVALID_SIGNATURE_12345\",\n  \"timestamp\": {{$timestamp}}\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/webhooks/status-update",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8000",
+					"path": [
+						"api",
+						"webhooks",
+						"status-update"
+					]
+				},
+				"description": "Test that invalid signatures are rejected with 401 Unauthorized"
+			},
+			"response": []
+		},
+		{
+			"name": "4. Expired Timestamp (Should Fail 400)",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"ticket_id\": \"TEST40005CC20261202154445888\",\n  \"status_code\": \"102\",\n  \"chat_id\": \"123456789\",\n  \"shipment_number\": \"POSTEST123456ID\",\n  \"customer_name\": \"Efendi Sugiantoro (Test)\",\n  \"officer_note\": \"[TEST] Expired timestamp test\",\n  \"target_office\": \"60000\",\n  \"signature\": \"SIGNATURE_WILL_BE_CALCULATED\",\n  \"timestamp\": 1600000000\n}"
+				},
+				"url": {
+					"raw": "http://localhost:8000/api/webhooks/status-update",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8000",
+					"path": [
+						"api",
+						"webhooks",
+						"status-update"
+					]
+				},
+				"description": "Test that expired timestamps (>5 minutes old) are rejected with 400 Bad Request"
+			},
+			"response": []
+		}
+	]
+}
