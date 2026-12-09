@@ -322,14 +322,14 @@ pytest
 - 📕 [README CCH-WA-BRIDGE (WhatsApp Baileys 2-Way Bot)](./CCH-WA-BRIDGE/README.md)
 
 ### Dokumen Arsitektur, Bisnis & Operasional
-- 🏢 [Dokumen Portofolio Bisnis Meta — CCH Pos Indonesia](./DOKUMEN_PORTOFOLIO_BISNIS_META_CCH_POSIND.md)
-- 🎤 [Executive Pitch Deck & Release Notes CCH v2.0](./EXECUTIVE_PITCH_DECK_DAN_RELEASE_NOTES_CCH_V2.0.md)
+<!-- - 🏢 [Dokumen Portofolio Bisnis Meta — CCH Pos Indonesia](./DOKUMEN_PORTOFOLIO_BISNIS_META_CCH_POSIND.md)
+- 🎤 [Executive Pitch Deck & Release Notes CCH v2.0](./EXECUTIVE_PITCH_DECK_DAN_RELEASE_NOTES_CCH_V2.0.md) -->
 - 📖 [Dokumentasi Lengkap Aplikasi CCH](./DOKUMENTASI-APLIKASI-CCH-2026-11-16.md)
-- 🤖 [Desain Arsitektur AI Omnichannel Sosmed & Telegram](./DESAIN-ARSITEKTUR-AI-OMNICHANNEL-SOSMED-TELEGRAM-CCH-2026-11-05.md)
+<!-- - 🤖 [Desain Arsitektur AI Omnichannel Sosmed & Telegram](./DESAIN-ARSITEKTUR-AI-OMNICHANNEL-SOSMED-TELEGRAM-CCH-2026-11-05.md)
 - 🔐 [Katalog Role & Permission RBAC Pos Indonesia](./ROLE_PERMISSION_CATALOG.md)
 - ⚡ [Panduan Lengkap Realtime Webhook Phase 2](./WEBHOOK_PHASE2_COMPLETE_GUIDE.md)
 - 🐦 [Analisis & Rencana Integrasi X (Twitter)](./TWITTER_X_INTEGRATION_ANALYSIS_AND_PLAN.md)
-- 🗺️ [Topologi Arsitektur Aplikasi (Gambar)](./Topologi-Arsitektur%20-Aplikasi.jpg)
+- 🗺️ [Topologi Arsitektur Aplikasi (Gambar)](./Topologi-Arsitektur%20-Aplikasi.jpg) -->
 
 ---
 
