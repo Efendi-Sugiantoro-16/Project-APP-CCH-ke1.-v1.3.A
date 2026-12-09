@@ -1,7 +1,7 @@
 # 📮 CCH Pos Indonesia v2.0 Enterprise — Customer Complaint Handling Platform
 
 > **Centralized Omnichannel Customer Complaint Handling (CCH) System** untuk **PT Pos Indonesia (Persero)**  
-> Arsitektur **Quad-Engine Enterprise** (React 18 + Go Fiber v3 + Python FastAPI Agentic AI + Node.js WhatsApp Baileys Bridge) berbasis **MariaDB**, dilengkapi *True Real-Time SSE*, *Dual-Channel Realtime Webhook (< 1 detik)*, *1-Way Social Scraping (Apify)*, *2-Way Chat Bot (Telegram & WhatsApp)*, *Core Follow-Up Sequence*, kepatuhan **UU PDP (UU No. 27/2022)**, dan **Pusat Kendali Pengaturan Sistem 1-Klik (`DEV / STAGING / PROD`)**.
+> Arsitektur **Quad-Engine Enterprise** (React 18 + Go Fiber v3 + Python FastAPI Agentic AI + Node.js WhatsApp Baileys Bridge) berbasis **MariaDB /MySQL**, dilengkapi *True Real-Time SSE*, *Dual-Channel Realtime Webhook (< 1 detik)*, *1-Way Social Scraping (Apify)*, *2-Way Chat Bot (Telegram & WhatsApp)*, *Core Follow-Up Sequence*, kepatuhan **UU PDP (UU No. 27/2022)**, dan **Pusat Kendali Pengaturan Sistem 1-Klik (`DEV / STAGING / PROD`)**.
 
 ---
 
@@ -37,7 +37,7 @@ flowchart LR
 
     AI -->|"ACID 4-Tabel & REST API"| BE["CCH-BE (:8081)<br/>Go 1.25 + Fiber v3.5<br/>Core Rules, RBAC, SSE Hub"]
     FE <-->|"REST API + SSE Stream"| BE
-    BE <-->|"SQL Transaksional"| DB[("MariaDB (:3306)<br/>Database: cch")]
+    BE <-->|"SQL Transaksional"| DB[("MariaDB / MySQL (:3306)<br/>Database: cch")]
     BE -->|"HMAC-SHA256 Status Webhook"| AI
     BE -->|"Dashboard Pengawas & Ekspor"| DASH["Dashboard SLA & Analitik<br/>6 Regional Pos Indonesia"]
     BE -->|"REST API Terintegrasi"| MITRA["Aplikasi Mitra / Eksternal"]
@@ -59,7 +59,7 @@ flowchart LR
 | **Core Backend (`CCH-BE`)** | `./CCH-BE` | `8081` | Go `1.25.0`, Fiber `v3.5.0`, JWT `v5.3.0` (HS512), `go-sql-driver/mysql` | Mesin bisnis utama (433+ handler, 22 modul), RBAC bitwise, CRUD tiket & dokumen BAP, Follow-Up Sequence, SSE Realtime Hub, dan HMAC Status Webhook. |
 | **AI & Omnichannel (`CCH-AI-ENGINE`)** | `./CCH-AI-ENGINE` | `8000` | Python 3.11+, FastAPI, Uvicorn, Pydantic v2, HTTPX, MySQL Connector | Virtual CS Agent, 3-Tier LLM Failover, Analisis Sentimen P1/P2/P3, Deteksi Gagal X-Ray, Scraping X 1-Arah (Apify), Telegram Bot, WhatsApp Handler, & Dual-Channel Webhook Dispatcher. |
 | **WhatsApp Bridge (`CCH-WA-BRIDGE`)** | `./CCH-WA-BRIDGE` | `8085` | Node.js `v20+/v24`, `@whiskeysockets/baileys`, Pino, `qrcode-terminal` | Jembatan protokol WhatsApp 2-Arah (login QR Code persisten, terima pesan 1-on-1, kirim balasan & notifikasi status tiket dari `CCH-AI-ENGINE`). |
-| **Basis Data (`MariaDB`)** | Laragon / MySQL | `3306` | MariaDB / MySQL (`db: cch`) | Penyimpanan persisten transaksional ACID untuk tiket pengaduan, histori audit, pelanggan, follow-up, master data, dan konfigurasi aplikasi. |
+| **Basis Data (`MariaDB / MySQL`)** | Laragon / MySQL | `3306` | MariaDB / MySQL (`db: cch`) | Penyimpanan persisten transaksional ACID untuk tiket pengaduan, histori audit, pelanggan, follow-up, master data, dan konfigurasi aplikasi. |
 
 ---
 
@@ -82,11 +82,11 @@ flowchart LR
 ### C. Omnichannel AI, Bot 2-Arah & Scraping 1-Arah (`/workspace/ai/social-monitoring`)
 - **Chat Bot 2-Arah — Duet Maut Telegram & WhatsApp:**
   - **Telegram Bot (`@cch_posind_ai_bot`)** (`Sumber_Pengaduan = 13`, kontak `TG:<chat_id>`): Polling/Webhook otomatis, triase sentimen, panduan format resi, deteksi ucapan terima kasih (*Courtesy Intent*), dan anti-spam.
-  - **WhatsApp Bot via Baileys (`CCH-WA-BRIDGE`)** (`Sumber_Pengaduan = 14`, kontak `WA:<628xxxx>`): Paritas fitur 100% dengan Telegram—menu sapaan, perintah `cek <resi>`, percakapan AI 2-arah, dan auto-tiket 4-tabel ACID MariaDB.
+  - **WhatsApp Bot via Baileys (`CCH-WA-BRIDGE`)** (`Sumber_Pengaduan = 14`, kontak `WA:<628xxxx>`): Paritas fitur 100% dengan Telegram—menu sapaan, perintah `cek <resi>`, percakapan AI 2-arah, dan auto-tiket 4-tabel ACID MariaDB / MySQL.
 - **Dual-Channel Realtime Status Webhook (`< 1 detik`):** Setiap kali petugas memutasi status tiket (`102 RESPON`, `103`, `104`, `109 SELESAI`) di `CCH-BE`, webhook bertanda tangan **HMAC-SHA256** langsung ditembak ke `CCH-AI-ENGINE` dan otomatis diteruskan ke **Telegram** atau **WhatsApp** pelanggan.
 - **AI Scraping 1-Arah X/Twitter via Apify (`Sumber_Pengaduan = 5`):**
   - Menarik keluhan publik X/Twitter **secara 1-arah tanpa membalas balik ke X** (sesuai arahan Pembimbing Eksternal PT Pos Indonesia).
-  - Mendukung **Live Apify Cloud API** (via `APIFY_API_TOKEN`) maupun **Sandbox Demo Mode** dengan pemetaan lengkap ke CRUD 4 tabel MariaDB dan filter anti-spam.
+  - Mendukung **Live Apify Cloud API** (via `APIFY_API_TOKEN`) maupun **Sandbox Demo Mode** dengan pemetaan lengkap ke CRUD 4 tabel MariaDB / MySQL dan filter anti-spam.
 - **3-Tier LLM Failover & Pos Copilot Intelligence Hub:**
   - Jalur inferensi berlapis: **Tier 1 Gemini Utama ➔ Tier 2 Gemini Cadangan ➔ Tier 3 Mistral / DeepSeek / Local Ollama / Rule-Based Fallback**.
   - Kartu *AI Intelligence Hub* di detail tiket menyajikan skor sentimen, klasifikasi P1/P2/P3, rekomendasi disposisi kantor, dan generator draf tanggapan CS.
@@ -98,7 +98,7 @@ flowchart LR
   - **Kelola Pengguna (`/admin/users`)**, **Katalog Role & Bitwise Permissions (`/admin/user-levels`)**, dan **Master Data Studio (`/admin/masters`)**.
   - **⚙️ Pengaturan Sistem (`/admin/settings`):**
     - **Tab 1 — Mode & Saklar Fitur:** Preset 1-klik **`Development` / `Staging` / `Production`** (otomatis menyembunyikan tombol uji WA Baileys, tombol Apify X, simulasi cepat, dan badge demo di mode `Production`) + 8 saklar fitur individual (termasuk saklar Modal AI Dashboard untuk persiapan halaman khusus Asisten AI CS Pemula).
-    - **Tab 2 — Core `cch_settings` (Live MariaDB):** Editor langsung pengumuman sistem & mode pemeliharaan (*maintenance mode*) via `/api/v1/app-settings`.
+    - **Tab 2 — Core `cch_settings` (Live MariaDB/MySQL):** Editor langsung pengumuman sistem & mode pemeliharaan (*maintenance mode*) via `/api/v1/app-settings`.
     - **Tab 3 — Telemetri Quad-Engine & Kesiapan Database:** Pemantauan status *live* keempat engine dan checklist kesiapan migrasi PostgreSQL.
 
 ---
@@ -188,7 +188,7 @@ Project-APP-CCH-ke1/
 
 ## 🗄️ 6. Basis Data Inti & Referensi Saluran (`cch_sumber_pengaduan`)
 
-### Tabel Transaksional Utama (MariaDB — Database `cch`)
+### Tabel Transaksional Utama (MariaDB/MySQL — Database `cch`)
 | Tabel | Fungsi |
 | :--- | :--- |
 | `cchentri` | Tabel master tiket pengaduan aktif & selesai (`ID_Pengaduan`, `Nomor_Kiriman`, `Status_Akhir`, `Sumber_Pengaduan`, `Nomor_HP_Pelanggan`). |
@@ -211,7 +211,7 @@ Project-APP-CCH-ke1/
 | `13` | **Telegram** | **2-Arah Realtime Bot (`@cch_posind_ai_bot`)** | `TG:<chat_id>` |
 | `14` | **WhatsApp** | **2-Arah Realtime Bot (`CCH-WA-BRIDGE` Baileys)** | `WA:<628xxxxxxxxxx>` |
 
-> **Catatan Strategi Database:** Saat ini seluruh layanan berjalan stabil di **MariaDB (`:3306`)**. Rencana migrasi skala besar menuju **PostgreSQL** masuk dalam agenda tahap berikutnya (*Sprint E*) dan indikator kesiapannya dapat dipantau pada Tab 3 halaman `/admin/settings`.
+> **Catatan Strategi Database:** Saat ini seluruh layanan berjalan stabil di **MariaDB / MySQL (`:3306`)**. Rencana migrasi skala besar menuju **PostgreSQL** masuk dalam agenda tahap berikutnya (*Sprint E*) dan indikator kesiapannya dapat dipantau pada Tab 3 halaman `/admin/settings`.
 
 ---
 
@@ -225,7 +225,7 @@ Project-APP-CCH-ke1/
 
 ### Cara 1: Menjalankan Cepat (1-Klik PowerShell + WhatsApp Bridge)
 
-1. Pastikan **MariaDB (`:3306`)** di Laragon sudah menyala.
+1. Pastikan **MariaDB/MySQL (`:3306`)** di Laragon sudah menyala.
 2. Jalankan skrip peluncur untuk menyalakan `CCH-BE (:8081)`, `CCH-AI-ENGINE (:8000)`, dan `CCH-FE (:5173)`:
    ```powershell
    cd c:\laragon\www\cch\Project-APP-CCH-ke1
@@ -335,7 +335,7 @@ pytest
 
 ## 🧭 11. Roadmap Pengembangan Berikutnya
 
-1. **Migrasi Database `MariaDB ➔ PostgreSQL` (*Sprint E*):** Penyusunan DDL PostgreSQL, adaptasi query Go (`pgx/v5`, `$1` placeholder, penggantian `FIND_IN_SET` / `INSERT IGNORE` / `LIMIT a,b`), adaptasi konektor Python (`psycopg` v3), dan skrip migrasi data aman.
+1. **Migrasi Database `MariaDB/MySQL ➔ PostgreSQL` (*Sprint E*):** Penyusunan DDL PostgreSQL, adaptasi query Go (`pgx/v5`, `$1` placeholder, penggantian `FIND_IN_SET` / `INSERT IGNORE` / `LIMIT a,b`), adaptasi konektor Python (`psycopg` v3), dan skrip migrasi data aman.
 2. **Halaman Khusus "Asisten AI Staf CS & Operasional Pemula":** Memanfaatkan kembali komponen `<VirtualCSWidget />` (yang saat ini dapat diatur lewat saklar `enableWorkspaceAiModal` di `/admin/settings`) menjadi ruang bimbingan SOP interaktif khusus staf baru.
 3. **Produksi Meta Business Portfolio & Apify Live:** Finalisasi *Business Verification* & *App Review* Meta (Facebook/Instagram/Threads/WABA) serta aktivasi `APIFY_API_TOKEN` produksi untuk penarikan data X/Twitter secara langsung.
 
