@@ -1,21 +1,18 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
-  ArrowLeft,
   Check,
   CheckCircle2,
   Clock3,
   Copy,
   FileQuestion,
-  FileText,
-  Headset,
   Home,
   MessageSquarePlus,
   Printer,
-  ShieldCheck,
-  Ticket,
+  Receipt,
 } from 'lucide-react'
 import { copyToClipboard } from '../../../../shared/utils/clipboard.js'
+import { printTicketDocument } from '../../../complaints/utils/printTicket.js'
 
 export default function IntakeResultPage() {
   const location = useLocation()
@@ -51,7 +48,7 @@ export default function IntakeResultPage() {
 
   const isCreated = result.status === 'created'
   const ticketCode =
-    result.ticket_id || (conversationId ? `CCH-${conversationId.slice(0, 12).toUpperCase()}` : `CCH-INTAKE-${Date.now().toString().slice(-8)}`)
+    result.ticket_id || (conversationId ? `CCH-${conversationId.slice(0, 12).toUpperCase()}` : 'CCH-INTAKE-TERDAFTAR')
 
   async function copyTicket() {
     const ok = await copyToClipboard(ticketCode)
@@ -61,8 +58,31 @@ export default function IntakeResultPage() {
     }
   }
 
-  function handlePrint() {
-    window.print()
+  function buildPrintableDetail() {
+    return {
+      id: ticketCode,
+      shipment_number: payload?.Nomor_Kiriman || result?.shipment_number || '—',
+      customer_name: payload?.Nama_Pelanggan || 'Pelanggan Pos Indonesia',
+      customer_phone: payload?.Nomor_HP_Pelanggan || '—',
+      customer_email: payload?.Email_Pelanggan || '—',
+      customer_address: payload?.Alamat_Pelanggan || '—',
+      origin_office_code: payload?.Kantor_Asal_Kiriman || 'WEB-INTAKE',
+      destination_office_code: payload?.Kantor_Tujuan_Kiriman || '—',
+      complaint_source_code: 11,
+      complaint_source_name: 'Portal Pengaduan Publik (Web CCH)',
+      complaint_type_code: payload?.Jenis_Pengaduan || '',
+      shipping_service_name: payload?.Jenis_Kiriman || 'Layanan Pos Indonesia',
+      status_code: isCreated ? '101' : 'DRAFT',
+      status_description: isCreated ? 'ENTRI (Terdaftar Resmi)' : 'MENUNGGU VERIFIKASI CS',
+      created_at: new Date().toISOString(),
+      summary: payload?.Pokok_Pengaduan || payload?.Uraian_Pengaduan?.slice(0, 120) || 'Pengaduan Pelanggan',
+      description: payload?.Uraian_Pengaduan || 'Pengaduan diajukan melalui Portal Publik CCH.',
+      created_by: 'Portal Mandiri Publik (Self-Service)',
+    }
+  }
+
+  function handlePrint(format = 'customer_receipt') {
+    printTicketDocument(buildPrintableDetail(), [], { format, autoPrint: false })
   }
 
   return (
@@ -207,14 +227,26 @@ export default function IntakeResultPage() {
             </Link>
           </div>
 
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 transition-colors shadow-xs"
-          >
-            <Printer size={14} />
-            Cetak / Simpan Bukti
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePrint('thermal_80mm')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+              title="Cetak dalam format Struk Thermal 80mm"
+            >
+              <Receipt size={14} />
+              Struk 80mm
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePrint('customer_receipt')}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100 transition-colors shadow-xs cursor-pointer"
+              title="Cetak / Simpan Tanda Terima Resmi PT Pos Indonesia (Tersedia pilihan A4 / Bukti Pelanggan / Struk 80mm)"
+            >
+              <Printer size={14} />
+              Cetak / Simpan Bukti Resmi
+            </button>
+          </div>
         </div>
       </div>
     </div>

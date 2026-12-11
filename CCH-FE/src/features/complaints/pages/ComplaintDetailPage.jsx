@@ -1,6 +1,6 @@
-import { useContext, useState, useEffect } from 'react'
+import { useContext, useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { Trash2, CheckCircle2, X, Share2, Printer, RefreshCw, Radio, Copy, Check } from 'lucide-react'
+import { Trash2, CheckCircle2, X, Printer, RefreshCw, Copy, Check, ChevronDown, FileText, Receipt, Ticket } from 'lucide-react'
 import { AuthContext } from '../../auth/auth-context.js'
 import { complaintApi } from '../api/complaintApi.js'
 import { followUpsApi } from '../../followups/api/followUpsApi.js'
@@ -31,8 +31,20 @@ export function ComplaintDetailPage({ completed = false }) {
   const [successBanner, setSuccessBanner] = useState(location.state?.successMessage || '')
   const [appliedAiDraft, setAppliedAiDraft] = useState('')
   const [copiedTicket, setCopiedTicket] = useState(false)
+  const [printMenuOpen, setPrintMenuOpen] = useState(false)
+  const printMenuRef = useRef(null)
 
   const reload = () => setReloadKey((key) => key + 1)
+
+  useEffect(() => {
+    function handleOutside(e) {
+      if (printMenuRef.current && !printMenuRef.current.contains(e.target)) {
+        setPrintMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
 
   useEffect(() => {
     if (location.state?.successMessage) {
@@ -198,15 +210,77 @@ export function ComplaintDetailPage({ completed = false }) {
               {copiedTicket ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 text-slate-500" />}
               <span>{copiedTicket ? 'Tersalin!' : 'Salin No. Tiket'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => printTicketDocument(data, history.data || [])}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50/80 text-blue-700 hover:bg-blue-100 hover:border-blue-300 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
-              title="Cetak Lembar Tiket Pengaduan Resmi PT Pos Indonesia"
-            >
-              <Printer className="w-3.5 h-3.5 text-blue-600" />
-              <span>Cetak Tiket</span>
-            </button>
+            <div className="relative" ref={printMenuRef}>
+              <div className="inline-flex rounded-xl shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => printTicketDocument(data, history.data || [], { format: 'a4_official' })}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-l-xl border border-blue-200 bg-blue-50/80 text-blue-700 hover:bg-blue-100 hover:border-blue-300 text-xs font-semibold transition-colors cursor-pointer"
+                  title="Cetak Lembar Tiket Pengaduan Resmi PT Pos Indonesia (A4 + Sobekan Pelanggan)"
+                >
+                  <Printer className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Cetak Tiket</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintMenuOpen((open) => !open)}
+                  className="inline-flex items-center px-2 py-1.5 rounded-r-xl border border-l-0 border-blue-200 bg-blue-50/80 text-blue-700 hover:bg-blue-100 hover:border-blue-300 text-xs font-semibold transition-colors cursor-pointer"
+                  title="Pilih format cetak fisik (A4 / Tanda Terima / Struk 80mm)"
+                  aria-label="Pilih format cetak tiket"
+                >
+                  <ChevronDown className="w-3.5 h-3.5 text-blue-600" />
+                </button>
+              </div>
+              {printMenuOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl z-40">
+                  <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Pilih Format Cetak Fisik
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrintMenuOpen(false)
+                      printTicketDocument(data, history.data || [], { format: 'a4_official' })
+                    }}
+                    className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-blue-50 transition cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-800">Lembar Resmi A4 + Sobekan</div>
+                      <div className="text-[10.5px] text-slate-500">Arsip kantor, kronologi, TTD &amp; potongan pelanggan</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrintMenuOpen(false)
+                      printTicketDocument(data, history.data || [], { format: 'customer_receipt' })
+                    }}
+                    className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-orange-50 transition cursor-pointer"
+                  >
+                    <Ticket className="w-4 h-4 text-orange-600 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-800">Tanda Terima Pelanggan</div>
+                      <div className="text-[10.5px] text-slate-500">Ringkas &amp; rapi untuk Walk-In / semua kanal</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrintMenuOpen(false)
+                      printTicketDocument(data, history.data || [], { format: 'thermal_80mm' })
+                    }}
+                    className="w-full flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-left hover:bg-emerald-50 transition cursor-pointer"
+                  >
+                    <Receipt className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <div>
+                      <div className="text-xs font-bold text-slate-800">Struk Loket Thermal (80mm)</div>
+                      <div className="text-[10.5px] text-slate-500">Format printer struk kasir / loket Walk-In</div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
             <button
               type="button"
               onClick={reload}
@@ -242,13 +316,24 @@ export function ComplaintDetailPage({ completed = false }) {
               <p className="text-emerald-800 text-xs mt-0.5">{successBanner}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setSuccessBanner('')}
-            className="p-1 rounded-lg text-emerald-600 hover:text-emerald-900 hover:bg-emerald-100/60 transition cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => printTicketDocument(data, history.data || [], { format: 'customer_receipt' })}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer"
+              title="Cetak Bukti Fisik untuk Pelanggan (Walk-In / Semua Kanal)"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Cetak Bukti Fisik</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSuccessBanner('')}
+              className="p-1 rounded-lg text-emerald-600 hover:text-emerald-900 hover:bg-emerald-100/60 transition cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

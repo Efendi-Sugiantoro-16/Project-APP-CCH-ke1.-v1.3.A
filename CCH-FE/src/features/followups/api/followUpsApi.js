@@ -49,10 +49,33 @@ export const followUpsApi = {
     return readPaged('/api/v1/follow-ups/call-center/office/overdue', token, { from, to, limit, offset })
   },
 
-  /** Fetch active master follow-up statuses (e.g. 101: Follow-Up ke-1, etc.) */
+  /**
+   * Fetch active master follow-up statuses from MariaDB `cchfust` (e.g. 101..130+).
+   * Uses `/options` first so non-admin CS/UPT staff with ActionLookup can read it,
+   * falling back to the admin list endpoint, and unwraps both raw arrays and `{ data: [...] }`.
+   */
   async listStatuses(token) {
+    const unwrapList = (payload) => {
+      const list = Array.isArray(payload) ? payload : Array.isArray(payload?.data) ? payload.data : []
+      return list
+        .filter((item) => item && item.code !== undefined && item.code !== null && String(item.code).trim() !== '')
+        .map((item) => ({
+          code: String(item.code).trim(),
+          description: item.description ? String(item.description).trim() : `Follow-Up ${String(item.code).trim()}`,
+        }))
+        .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
+    }
+
+    try {
+      const payload = await apiRequest('/api/v1/masters/follow-up-statuses/options', { token })
+      const parsed = unwrapList(payload)
+      if (parsed.length > 0) return parsed
+    } catch {
+      // Fallback to list endpoint below
+    }
+
     const payload = await apiRequest('/api/v1/masters/follow-up-statuses', { token })
-    return payload?.data ?? []
+    return unwrapList(payload)
   },
 
   /** Create a new follow-up plan */

@@ -87,7 +87,7 @@ const OPERATIONAL_TOGGLES = [
   {
     key: 'enforceFollowUpSequence',
     label: 'Tampilkan & Tegakkan Sequence Follow-Up (Note #6)',
-    desc: 'Mengaktifkan alur berurutan Seq #1 → #5 pada panel Follow-Up detail tiket (juga dijaga di Core Backend).',
+    desc: 'Mengaktifkan alur berurutan dinamis Seq #1 → #N mengikuti Master Status Follow-Up (cchfust) pada panel Follow-Up detail tiket (juga dijaga di Core Backend).',
   },
   {
     key: 'showPublicPdpNotice',

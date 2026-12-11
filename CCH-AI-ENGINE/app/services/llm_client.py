@@ -1,4 +1,5 @@
 import os
+import time
 import datetime
 import logging
 from typing import List, Dict, Any, Optional, Tuple
@@ -6,6 +7,8 @@ import httpx
 from app.core.config import settings
 
 logger = logging.getLogger("cch_ai_engine.llm")
+
+AUTH_ERROR_COOLDOWN_SECONDS = 300.0  # 5 menit cooldown untuk key 401/402/403 agar tidak retry loop sia-sia
 
 
 class LLMClient:
@@ -43,9 +46,28 @@ class LLMClient:
         # Telemetry live status
         self.last_provider_used: str = "gemini"
         self.last_model_used: str = self.gemini_model
-        self.last_key_tier: str = "TIER1A_PRIMARY_GEMINI (CCH efendi)"
+        self.last_key_tier: str = "TIER1A_PRIMARY_GEMINI (CCH POSIND 2)"
         self.total_live_calls: int = 0
         self.last_call_timestamp: Optional[str] = None
+        # Smart Circuit Breaker: catat key/provider yg kena 401/402/403 (timestamp berakhirnya cooldown)
+        self._dead_keys_until: Dict[str, float] = {}
+
+    def _is_key_in_cooldown(self, api_key: str) -> bool:
+        if not api_key:
+            return True
+        until = self._dead_keys_until.get(api_key, 0.0)
+        if until > time.monotonic():
+            return True
+        if api_key in self._dead_keys_until:
+            self._dead_keys_until.pop(api_key, None)
+        return False
+
+    def _mark_key_dead(self, api_key: str, reason: str) -> None:
+        if not api_key:
+            return
+        self._dead_keys_until[api_key] = time.monotonic() + AUTH_ERROR_COOLDOWN_SECONDS
+        masked = f"{api_key[:6]}...{api_key[-4:]}" if len(api_key) > 12 else "***"
+        logger.warning(f"⚡ Circuit Breaker aktif untuk key {masked} ({reason}) — skip selama {int(AUTH_ERROR_COOLDOWN_SECONDS)}s")
 
     def _get_gemini_candidates(self) -> List[Tuple[str, str, str]]:
         """
@@ -97,9 +119,9 @@ class LLMClient:
             "has_mistral_key": bool(self.mistral_key),
             "has_openai_key": bool(self.openai_key),
             "tiers": {
-                "tier_1_primary": f"Google Gemini ({self.gemini_model} [CCH efendi] + #Cadangan 1 {self.gemini_backup_model})",
-                "tier_2_secondary": f"Mistral AI ({self.mistral_model})",
-                "tier_3_tertiary": f"OpenAI ({self.openai_model}) + DeepSeek + Rule-Based NLU Safety Net",
+                "tier_1_primary": f"Google Gemini ({self.gemini_model} [CCH POSIND 2] + #Cadangan 1 {self.gemini_backup_model})",
+                "tier_2_secondary": f"Mistral AI ({self.mistral_model})" if self.mistral_key else "Mistral AI (Nonaktif sementara)",
+                "tier_3_tertiary": "Rule-Based NLU Safety Net" if not (self.openai_key or self.deepseek_key) else f"OpenAI ({self.openai_model}) + DeepSeek + Rule-Based NLU Safety Net",
             },
             "last_provider_used": self.last_provider_used,
             "last_model_used": self.last_model_used,
@@ -235,8 +257,10 @@ class LLMClient:
         payload = self._build_gemini_payload(system_prompt, messages, temperature, max_tokens)
         candidates = self._get_gemini_candidates()
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=6.5) as client:
             for api_key, model_name, tier_label in candidates:
+                if self._is_key_in_cooldown(api_key):
+                    continue
                 endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
                 headers = {
                     "Content-Type": "application/json",
@@ -254,6 +278,9 @@ class LLMClient:
                                 self._record_success("gemini", model_name, tier_label)
                                 logger.info(f"[TIER-1 GEMINI LIVE] Answered via {model_name} ({tier_label})")
                                 return text_out
+                    elif resp.status_code in (401, 402, 403):
+                        logger.warning(f"Tier-1 Gemini [{tier_label} / {model_name}] HTTP {resp.status_code}: {resp.text[:160]}")
+                        self._mark_key_dead(api_key, f"HTTP {resp.status_code}")
                     else:
                         logger.warning(f"Tier-1 Gemini [{tier_label} / {model_name}] HTTP {resp.status_code}: {resp.text[:160]}")
                 except Exception as e:
@@ -271,8 +298,10 @@ class LLMClient:
         payload = self._build_gemini_payload(system_prompt, messages, temperature, max_tokens)
         candidates = self._get_gemini_candidates()
 
-        with httpx.Client(timeout=9.0) as client:
+        with httpx.Client(timeout=6.5) as client:
             for api_key, model_name, tier_label in candidates:
+                if self._is_key_in_cooldown(api_key):
+                    continue
                 endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
                 headers = {
                     "Content-Type": "application/json",
@@ -290,6 +319,9 @@ class LLMClient:
                                 self._record_success("gemini", model_name, tier_label)
                                 logger.info(f"[TIER-1 GEMINI LIVE SYNC] Answered via {model_name} ({tier_label})")
                                 return text_out
+                    elif resp.status_code in (401, 402, 403):
+                        logger.warning(f"Tier-1 Gemini Sync [{tier_label} / {model_name}] HTTP {resp.status_code}: {resp.text[:160]}")
+                        self._mark_key_dead(api_key, f"HTTP {resp.status_code}")
                     else:
                         logger.warning(f"Tier-1 Gemini Sync [{tier_label} / {model_name}] HTTP {resp.status_code}: {resp.text[:160]}")
                 except Exception as e:
@@ -304,11 +336,13 @@ class LLMClient:
         temperature: float,
         max_tokens: int
     ) -> Optional[str]:
+        if self._is_key_in_cooldown(self.mistral_key):
+            return None
         api_messages = [{"role": "system", "content": system_prompt}]
         for m in messages:
             api_messages.append({"role": m.get("role", "user"), "content": m.get("content", "")})
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=6.5) as client:
             resp = await client.post(
                 "https://api.mistral.ai/v1/chat/completions",
                 headers={
@@ -329,6 +363,8 @@ class LLMClient:
                 logger.info(f"[TIER-2 MISTRAL LIVE] Answered via {self.mistral_model}")
                 return text_out
             else:
+                if resp.status_code in (401, 402, 403):
+                    self._mark_key_dead(self.mistral_key, f"Mistral HTTP {resp.status_code}")
                 logger.warning(f"Tier-2 Mistral error {resp.status_code}: {resp.text[:160]}")
                 return None
 
@@ -374,6 +410,8 @@ class LLMClient:
         temperature: float,
         max_tokens: int
     ) -> Optional[str]:
+        if self._is_key_in_cooldown(self.openai_key):
+            return None
         api_messages = [{"role": "system", "content": system_prompt}]
         for m in messages:
             api_messages.append({"role": m.get("role", "user"), "content": m.get("content", "")})
@@ -382,8 +420,10 @@ class LLMClient:
         if "gpt-4o-mini" not in models_to_try:
             models_to_try.append("gpt-4o-mini")
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=6.5) as client:
             for model_name in models_to_try:
+                if self._is_key_in_cooldown(self.openai_key):
+                    break
                 resp = await client.post(
                     "https://api.openai.com/v1/chat/completions",
                     headers={
@@ -402,6 +442,9 @@ class LLMClient:
                     text_out = data["choices"][0]["message"]["content"].strip()
                     self._record_success("openai", model_name, "TIER3_OPENAI")
                     return text_out
+                elif resp.status_code in (401, 402, 403):
+                    self._mark_key_dead(self.openai_key, f"OpenAI HTTP {resp.status_code}")
+                    break
         return None
 
     def _call_openai_sync(

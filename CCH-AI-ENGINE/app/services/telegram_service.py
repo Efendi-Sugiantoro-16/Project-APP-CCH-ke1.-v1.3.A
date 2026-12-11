@@ -7,15 +7,16 @@ Implementasi: Long-Polling Asinkron Non-Blocking + Deduplikasi Resi + Transaksi 
 import asyncio
 import logging
 import re
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 import httpx
 
 from app.core.config import settings
 from app.services.pos_extractor import pos_extractor
 from app.services.cch_backend_client import backend_client
 from app.services.social_listener import social_listener
+from app.services.llm_client import llm_client
 from app.services.virtual_cs_agent import VirtualCSAgent  # 🔥 PHASE 1: Hybrid LLM integration
-from app.domain.models import SocialIngestRequest, SocialPlatformType, VirtualCSChatRequest  # 🔥 Added VirtualCSChatRequest
+from app.domain.models import SocialIngestRequest, VirtualCSChatRequest  # 🔥 Added VirtualCSChatRequest
 
 logger = logging.getLogger("cch_ai_engine.telegram_service")
 
@@ -90,7 +91,7 @@ class TelegramService:
         chat_id: int,
         full_name: str,
         extracted: Any,
-        timeout: float = 5.0
+        timeout: float = 12.0
     ) -> str:
         """
         🤖 PHASE 1: Try LLM-powered natural response using VirtualCSAgent
@@ -116,12 +117,12 @@ class TelegramService:
             # Create unique session ID for this Telegram user
             session_id = f"tg_{chat_id}"
             
-            # Prepare request (same format as web chat!)
+            # Prepare request (same format as web chat, using official TG: webhook prefix!)
             request = VirtualCSChatRequest(
                 session_id=session_id,
                 message=text,
                 customer_name=full_name,
-                customer_phone=f"telegram_{chat_id}"
+                customer_phone=f"TG:{chat_id}"
             )
             
             logger.info(f"🤖 Calling VirtualCSAgent for chat {chat_id}...")
@@ -432,7 +433,7 @@ class TelegramService:
                     chat_id=chat_id,
                     full_name=full_name,
                     extracted=extracted,
-                    timeout=5.0
+                    timeout=12.0
                 )
                 
                 # LLM succeeded! Send natural response
@@ -445,8 +446,9 @@ class TelegramService:
                 logger.warning(f"[HYBRID] LLM failed for chat_id={chat_id}: {e}, using rule-based fallback")
                 fallback_text = await self.get_rule_based_fallback(
                     text=text,
-                    first_name=first_name,
-                    shipment_number=None
+                    extracted=extracted,
+                    shipment_number=None,
+                    first_name=first_name
                 )
                 await self.send_message(chat_id=chat_id, text=fallback_text, reply_to_message_id=msg_id)
                 return
@@ -469,13 +471,18 @@ class TelegramService:
             created_at = existing_ticket.get("created_at", "-")
             target_office = existing_ticket.get("target_office", "Kantor Tujuan")
             
-            # Try LLM with ticket context
-            llm_response = await self.try_llm_response(
-                text=f"[SYSTEM: User has existing ticket {ticket_id} for resi {shipment_number}, status: {status_desc}] {text}",
-                chat_id=chat_id,
-                full_name=full_name,
-                extracted={}
-            )
+            # Try LLM with ticket context (safe try/except so rule-based fallback always works)
+            llm_response: Optional[str] = None
+            try:
+                llm_response = await self.try_llm_response(
+                    text=f"[SYSTEM: User has existing ticket {ticket_id} for resi {shipment_number}, status: {status_desc}] {text}",
+                    chat_id=chat_id,
+                    full_name=full_name,
+                    extracted=extracted
+                )
+            except (asyncio.TimeoutError, Exception) as llm_err:
+                logger.warning(f"[HYBRID] LLM failed for existing ticket (chat_id={chat_id}): {llm_err}")
+                llm_response = None
             
             if llm_response:
                 # LLM succeeded! Append ticket details
@@ -514,16 +521,9 @@ class TelegramService:
         is_gagal_xray = bool(xray_info and xray_info.get("type") == "gagal_xray")
 
         logger.info(f"[HYBRID] Creating new ticket for resi={shipment_number} (X-Ray: {is_gagal_xray})")
-        
-        # Try LLM for empathetic opening response
-        llm_intro = await self.try_llm_response(
-            session_id=f"tg_{chat_id}",
-            user_message=f"[SYSTEM: Creating new complaint ticket for resi {shipment_number}] {text}",
-            user_name=full_name
-        )
 
         final_content = text
-        if is_gagal_xray:
+        if is_gagal_xray and xray_info:
             final_content = (
                 f"[CEKAL X-RAY BANDARA: {xray_info.get('detected_item')} di UPT {xray_info.get('airport')}] {text}"
             )
@@ -546,8 +546,33 @@ class TelegramService:
                 sla_hours = ingest_res.ticket.sla_hours
                 priority = ingest_res.sentiment.urgency_level if ingest_res.sentiment else "P2_TINGGI"
 
+                # Synthesize warm empathetic intro via pure LLM (without re-triggering ticket creation!)
+                llm_intro: Optional[str] = None
+                try:
+                    intro_prompt = (
+                        "Kamu adalah CS Virtual AI PT Pos Indonesia (Persero) yang hangat dan empatik. "
+                        "Buat HANYA 1-2 kalimat pembuka yang tulus menyapa pelanggan, memohon maaf atas kendalanya, "
+                        "dan menenangkan mereka bahwa tiket investigasi sudah diterbitkan. "
+                        "JANGAN ulangi detail daftar tiket karena sistem akan melampirkannya di bawah kalimatmu."
+                    )
+                    llm_intro = await asyncio.wait_for(
+                        llm_client.generate_response(
+                            system_prompt=intro_prompt,
+                            messages=[{
+                                "role": "user",
+                                "content": f"Nama: {first_name}. Resi: {shipment_number}. Prioritas: {priority}. Keluhan: {text}"
+                            }],
+                            temperature=0.5,
+                            max_tokens=160,
+                        ),
+                        timeout=12.0,
+                    )
+                except (asyncio.TimeoutError, Exception) as intro_err:
+                    logger.warning(f"[HYBRID] LLM intro failed for new ticket (chat_id={chat_id}): {intro_err}")
+                    llm_intro = None
+
                 # Build rule-based ticket confirmation
-                if is_gagal_xray:
+                if is_gagal_xray and xray_info:
                     airport_code = xray_info.get("airport", "19000")
                     item_type = xray_info.get("detected_item", "Dangerous Goods")
                     weight_val = xray_info.get("weight", 0)

@@ -20,18 +20,9 @@ import { StatusBadge } from './StatusBadge.jsx'
 import { SlaCountdownBadge } from './SlaCountdownBadge.jsx'
 import { EditComplaintModal } from './EditComplaintModal.jsx'
 import { Card } from '../../../shared/ui/Card.jsx'
+import { copyToClipboard } from '../../../shared/utils/clipboard.js'
 import { formatDateTime } from '../format.js'
-
-const SOURCE_MAP = {
-  1: 'Loket UPT',
-  2: 'Surat',
-  3: 'Telepon 1500161',
-  4: 'Instagram / Medsos',
-  6: 'Facebook',
-  7: 'Web Portal',
-  13: 'Telegram Bot AI (@cch_posind_ai_bot)',
-  14: 'WhatsApp Business',
-}
+import { getComplaintSourceLabel, getComplaintTypeLabel } from '../utils/printTicket.js'
 
 function Field({ icon: Icon, label, value, action }) {
   return (
@@ -69,19 +60,23 @@ export function ComplaintInfoPanel({ detail, onUpdated }) {
   const waNumber = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone
   const waUrl = (!isTelegram && waNumber) ? `https://wa.me/${waNumber}?text=Halo%20Bapak%2FIbu%20${encodeURIComponent(detail.customer_name || 'Pelanggan')}%2C%20kami%20dari%20Customer%20Care%20Pos%20Indonesia%20terkait%20pengaduan%20nomor%20${encodeURIComponent(detail.id)}...` : null
 
-  const handleCopyResi = () => {
+  const handleCopyResi = async () => {
     if (detail.shipment_number) {
-      navigator.clipboard.writeText(detail.shipment_number)
-      setCopiedResi(true)
-      setTimeout(() => setCopiedResi(false), 2000)
+      const ok = await copyToClipboard(detail.shipment_number)
+      if (ok) {
+        setCopiedResi(true)
+        setTimeout(() => setCopiedResi(false), 2000)
+      }
     }
   }
 
-  const handleCopyPhone = () => {
+  const handleCopyPhone = async () => {
     if (detail.customer_phone) {
-      navigator.clipboard.writeText(detail.customer_phone)
-      setCopiedPhone(true)
-      setTimeout(() => setCopiedPhone(false), 2000)
+      const ok = await copyToClipboard(detail.customer_phone)
+      if (ok) {
+        setCopiedPhone(true)
+        setTimeout(() => setCopiedPhone(false), 2000)
+      }
     }
   }
 
@@ -242,8 +237,8 @@ export function ComplaintInfoPanel({ detail, onUpdated }) {
           label="Klasifikasi & Saluran"
           value={
             detail.complaint_type_code
-              ? `Kategori ${detail.complaint_type_code} • ${SOURCE_MAP[detail.complaint_source_code] || `Kanal ${detail.complaint_source_code || '—'}`}`
-              : (SOURCE_MAP[detail.complaint_source_code] || '—')
+              ? `${getComplaintTypeLabel(detail.complaint_type_code, detail.complaint_type_name)} • ${getComplaintSourceLabel(detail.complaint_source_code, detail.complaint_source_name)}`
+              : getComplaintSourceLabel(detail.complaint_source_code, detail.complaint_source_name)
           }
         />
       </div>
